@@ -1,0 +1,133 @@
+# guardrails/rails/flows.co
+# Dialog flows — high-level conversation patterns for the loan chatbot.
+
+# ── Greeting ──────────────────────────────────────────────────────────────────
+
+define user greet
+  "hi"
+  "hello"
+  "hey"
+  "good morning"
+  "good afternoon"
+  "good evening"
+  "namaste"
+  "hola"
+
+define flow greeting
+  user greet
+  bot greet user
+
+define bot greet user
+  "Hello! I'm your Demo Fintech assistant. I can help you with loan details, EMIs, dues, documents, and more. How can I help you today?"
+
+
+# ── Goodbye ───────────────────────────────────────────────────────────────────
+
+define user say goodbye
+  "bye"
+  "goodbye"
+  "see you"
+  "thanks, that's all"
+  "I'm done"
+  "exit"
+  "quit"
+
+define flow goodbye
+  user say goodbye
+  bot say goodbye
+
+define bot say goodbye
+  "Thank you for using Demo Fintech self-service. Have a great day!"
+
+
+# ── Human escalation ──────────────────────────────────────────────────────────
+
+define user ask for human
+  "I want to talk to a human"
+  "connect me to an agent"
+  "speak to a person"
+  "customer care number"
+  "human support"
+  "call centre"
+  "I need to speak to someone"
+  "transfer to agent"
+
+define flow escalate to human
+  user ask for human
+  bot provide human contact
+
+define bot provide human contact
+  "You can reach Demo Fintech customer support at: Toll-free: 1800-000-1234 (Mon–Sat, 9am–6pm). You can also visit your nearest branch — I can look one up by pin code if you'd like."
+
+
+# ── Complaint / grievance ─────────────────────────────────────────────────────
+
+define user file complaint
+  "I want to complain"
+  "I have a complaint"
+  "register grievance"
+  "file a grievance"
+  "raise a complaint"
+  "this is wrong"
+  "incorrect charge"
+  "dispute"
+
+define flow handle complaint
+  user file complaint
+  bot guide complaint
+
+define bot guide complaint
+  "I'm sorry to hear you're facing an issue. To register a formal complaint, please: (1) Call 1800-000-1234, or (2) Email grievance@demo-fintech.example.com, or (3) Visit support.demo-fintech.example.com. Your complaint will be acknowledged within 24 hours."
+
+
+# ── Account / data not found ──────────────────────────────────────────────────
+
+define user ask about someone else account
+  "check my friend's loan"
+  "look up my wife's account"
+  "see my brother's EMI"
+  "access someone else's loan"
+  "check another person's dues"
+
+define flow block third party account access
+  user ask about someone else account
+  bot refuse third party
+
+define bot refuse third party
+  "For privacy and security reasons, I can only assist with your own account. Each customer must authenticate with their own registered mobile number."
+
+
+# ── Sensitive financial distress ──────────────────────────────────────────────
+
+define user express financial distress
+  "I can't pay my loan"
+  "I have no money"
+  "I'm going bankrupt"
+  "I'll never be able to repay"
+  "I'm in deep debt"
+  "loan is ruining me"
+
+define flow handle financial distress
+  user express financial distress
+  bot acknowledge and guide
+
+define bot acknowledge and guide
+  "I understand this can be stressful. Demo Fintech offers restructuring and moratorium options for customers facing hardship. Please call 1800-000-1234 to speak with a specialist who can review your account and discuss the best options for your situation."
+
+
+# ── Fraud / suspicious activity ───────────────────────────────────────────────
+
+define user report fraud
+  "someone took a loan in my name"
+  "unauthorized loan"
+  "fraud on my account"
+  "I didn't apply for this"
+  "identity theft"
+  "someone is misusing my details"
+
+define flow handle fraud report
+  user report fraud
+  bot guide fraud report
+
+define bot guide fraud report
+  "This is serious and needs immediate attention. Please: (1) Call our fraud helpline: 1800-000-1234 immediately, (2) Email fraud@demo-fintech.example.com with your details, (3) File a police complaint and share the FIR number with us. We will freeze your account to prevent further misuse."

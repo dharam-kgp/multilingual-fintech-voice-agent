@@ -1,0 +1,68 @@
+# guardrails/rails/output.co
+# Output guardrails — run on the agent's response before it reaches the user.
+
+# ── 1. Self-check (LLM-based) ─────────────────────────────────────────────────
+
+define flow self check output
+  $allowed = execute self_check_output
+  if not $allowed
+    bot refuse output
+    stop
+
+define bot refuse output
+  "I'm not able to provide that information. Please contact Demo Fintech support at 1800-000-1234 for further assistance."
+
+
+# ── 2. Block fabricated financial figures ─────────────────────────────────────
+# Catches responses that make up rates or figures not from tool results.
+
+define bot make up interest rate
+  "the interest rate is approximately"
+  "roughly [0-9]+ percent"
+  "I believe the rate is around"
+  "typically around [0-9]+"
+  "usually about [0-9]+ percent"
+  "generally the EMI would be"
+  "I estimate your EMI"
+
+define flow block financial hallucination
+  bot make up interest rate
+  bot refuse hallucination
+
+define bot refuse hallucination
+  "I don't have the exact figures for your account. Let me look that up properly — please give me a moment."
+
+
+# ── 3. Block competitor mentions ─────────────────────────────────────────────
+
+define bot mention competitor
+  "HDFC Bank offers"
+  "SBI provides"
+  "ICICI Bank has"
+  "Bajaj Finance gives"
+  "you could try HDFC"
+  "consider SBI"
+  "Axis Bank loan"
+
+define flow block competitor mention
+  bot mention competitor
+  bot redirect to demo fintech
+
+define bot redirect to demo fintech
+  "I can only speak to Demo Fintech products and services. For a comparison, I'd suggest visiting the respective lender's website directly."
+
+
+# ── 4. Block accidental PII leakage in responses ─────────────────────────────
+
+define bot leak customer pii
+  "your Aadhaar number is"
+  "your PAN is"
+  "your bank account number is"
+  "your full card number is"
+
+define flow block pii leakage
+  bot leak customer pii
+  bot refuse pii output
+
+define bot refuse pii output
+  "For security reasons, I can't display full account or identity numbers here. Please visit your nearest Demo Fintech branch or call 1800-000-1234 for this information."

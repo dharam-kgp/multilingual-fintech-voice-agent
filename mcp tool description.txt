@@ -1,0 +1,32 @@
+Customer facing MCP Tool name
+Description
+generate_otp
+Generates OTP for login using mobile number and prospect number. First the OTP is generated and then it is verified using verify_otp tool. Use this when user is not logged in and wants to login to fetch his loan related details.
+verify_otp
+Verifies OTP for login. During verification mobile number and prospect number are the same as the one used while generating otp, and OTP should be provided by user. Use this tool during veriication of generated otp during the login process. Login is required whenever there is no active session for the mobile number of user. Login is required to fetch different loan related details of the user.
+get_loan_info
+This tool used to get loan information of a user. It calls an api to fetch loan information. The tools requires mobile number and prospect number of the user. A user can have more than one prospect number linked to the mobile number. Use this tool when user asks to provide his loan info, loan details, loan overview. User can ask for his loan information for different prospect numbers linked with his mobile number.
+get_loan_dues
+This tool is used to get loan dues information of a user. It calls an api to fetch loan dues. The tool requires mobile number and prospect number of the user. A user can have more than 1 prospect number linked to the mobile number. User can fetch loan dues for different prospect numbers linked to his mobile number. Use this tool when user asks to provide his loan dues, details of his loan dues, loan emis, pending payments of loan. In case, when there are pending loan dues user can be asked to pay the same, to avoid late payment charges.
+get_active_prospects
+This tool used to get active loans or prospects of a user. It calls an api to fetch active loan prospects. The tool requires mobile number of the user. User can fetch the list of active loans/prospects linked to his mobile number.Use this tool when user asks to provide his active loans or active prospects.
+get_loan_documents_list
+Everytime a user asks to provide his loan related documents, this tool is called.The tool provides the available document, mode of service through which the document can be provided to the user i.e. via email or download link.Each document has a service id and each each service mode has a service mode id.Once the user provides the document name and the service mode to get the document, the request_document tool is called to fetch the document using the corresponding service id and service mode id.The tool requires mobile number of the user. Use this tool when user asks to provide his loan related documents.Irrespective of the document user is asking for, this tool is called to fetch the list of available documents for the user.
+get_tansaction_history
+This tool is used to fetch the transaction history of a loan, for a user. It calls an api to fetch transaction history.The tool requires mobile number and the prospect number of the user, along with the year for which the transaction details is needed.A user can have more than one prospect number linked to his mobile number. Use this tool when user asks to provide transaction details/history of a loan, linked against his mobile number.
+get_topup_eligible_prospects
+This tool is used to get the list of prospect numbers which are eligible for top up.It calls an api to fetch top eligible loans of the user. The tool requires mobile number of the user. Use this tool when user asks to lists down the loans/prospects which are eligible for top up.
+request_document
+Whenever a user asks for his loan documents, then first the get_loan_documents_list tool is called to get the documents list.Once the user chooses the required document with the required service mode, then this tool is used to fetch the document.The tool requires mobile number and prospect number of the user.Apart from the service id of the document, service mode id and financial year start and end date are also required as parameters.For financial year dates, consider the dates of the last completed financial year by default, if not mentioned by the user.Financial year dates are in the format: DD/MM/YYYY.A user can have more than 1 prospect number linked to the mobile number. User can request loan documents for different prospect numbers linked to his mobile number.Use this tool to fetch the loan document requested by the user, after he selects the document name and service mode from the list provided by get_loan_documents_list tool.
+get_nearest_branch
+This tool is used to fetch nearest branch for a particular pin code provided by the user.Pin code and mobile number of user are required for this tool.Any user can provide his mobile number and pin code to get the list of nearest branches.Use this tool whenever user asks to provide nearest branches, branch details, branch contacts, branch location or other branch related details.
+check_for_existing_customer  verify user 
+This tool is used to check whether a user is an existing customer or a new customer.The tool requires mobile number. New/Guest users can fetch details of nearest branches and visit the same.In case a user makes three consecutive attempts of invalid otp, then this tool needs to be used to check, whether mobile number provided by the user belongs to an existing user or not.Use this tool whenever there is a need to check whether a mobile number belongs to an existing user or a new user.
+pay_loan_dues
+This tool is used to pay loan dues once the user confirms that he needs to pay for the loan dues. It calls an api to get the loan due payment link. First ask the user whether he needs to pay for the loan dues or not, if yes this tool can be used to provide the payment link tothe user as per the details provided by the user.The tool requires logged in mobile number, payment amount and prospect number for which the loan dues has to be paid.
+gold_rate
+Pull real time gold rate
+generate_topUP_URL
+This would generate Topup URL based on the data recieved from check eligibility for top tup renewal tool
+Generate_Payment_link
+Generates enmcrupted URL by passing session cookie and UCID parameters, payment mode, Total dues from get dues tools. 

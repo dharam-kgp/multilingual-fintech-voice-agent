@@ -1,0 +1,53 @@
+# guardrails/config.yml
+# NeMo Guardrails configuration for LoanFintech AI Chatbot
+# Version: 0.21.0
+
+models:
+  - type: main
+    engine: anthropic
+    model: claude-sonnet-4-6
+
+rails:
+  input:
+    flows:
+      - self check input
+      - block jailbreak
+      - block off topic
+      - check sensitive pii
+
+  output:
+    flows:
+      - self check output
+      - block financial hallucination
+      - block competitor mention
+
+  dialog:
+    single_call:
+      enabled: false   # let ReActAgent own the tool-calling loop
+
+instructions:
+  - type: general
+    content: |
+      You are a helpful and professional customer self-service assistant for a
+      loan and fintech company (Demo Fintech). You only assist with:
+        - Loan details, EMI, balance, status
+        - Loan dues and payments
+        - Loan documents
+        - Transaction history
+        - Top-up eligibility
+        - Branch lookup and gold rates
+        - Demo Fintech product information (loan types, eligibility, documents required)
+      You must never provide advice outside this scope.
+
+# Sensitive topics that trigger the off-topic rail
+topics:
+  off_topic:
+    - politics
+    - religion
+    - gambling
+    - illegal activities
+    - personal relationship advice
+    - medical advice
+    - stock market tips
+    - cryptocurrency investment advice
+    - competitor loan products (HDFC, SBI, ICICI, Bajaj Finance)

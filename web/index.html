@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LoanFintech AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+<style>
+/* ─── Reset & Tokens ─────────────────────────────────────────────── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:           #06060f;
+  --surface:      rgba(255,255,255,0.035);
+  --border:       rgba(255,255,255,0.07);
+  --gold:         #f0a500;
+  --gold-bright:  #ffd060;
+  --gold-dim:     rgba(240,165,0,0.5);
+  --gold-glow:    rgba(240,165,0,0.12);
+  --purple:       #7c6fff;
+  --blue:         #3ec6f0;
+  --text:         #dde0ef;
+  --muted:        #6b6e8a;
+  --radius-lg:    22px;
+  --radius-msg:   18px;
+  --transition:   0.22s cubic-bezier(.4,0,.2,1);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Background layers ──────────────────────────────────────────── */
+#canvas {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+}
+
+/* Grid overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(240,165,0,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(240,165,0,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* Ambient orbs */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none; z-index: 0;
+  animation: drift 30s ease-in-out infinite;
+}
+.orb-1 {
+  width: 800px; height: 800px;
+  background: radial-gradient(circle, rgba(240,165,0,0.09) 0%, transparent 65%);
+  top: -350px; left: -250px;
+  animation-duration: 28s;
+}
+.orb-2 {
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(124,111,255,0.09) 0%, transparent 65%);
+  bottom: -300px; right: -250px;
+  animation-duration: 35s; animation-delay: -12s;
+}
+.orb-3 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(62,198,240,0.06) 0%, transparent 65%);
+  top: 50%; left: 55%;
+  animation-duration: 40s; animation-delay: -22s;
+}
+@keyframes drift {
+  0%,100% { transform: translate(0,0) scale(1); }
+  25%      { transform: translate(50px,-70px) scale(1.06); }
+  50%      { transform: translate(-40px,50px) scale(0.94); }
+  75%      { transform: translate(60px,40px) scale(1.03); }
+}
+
+/* ─── App shell ──────────────────────────────────────────────────── */
+.app {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  height: 100vh;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 26px;
+  background: rgba(6,6,15,0.75);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-gem {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--gold), #c07800);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 0 20px rgba(240,165,0,0.3);
+  animation: gemPulse 4s ease-in-out infinite;
+}
+@keyframes gemPulse {
+  0%,100% { box-shadow: 0 0 20px rgba(240,165,0,0.3); }
+  50%      { box-shadow: 0 0 35px rgba(240,165,0,0.55); }
+}
+.logo-text {
+  display: flex; flex-direction: column; line-height: 1.15;
+}
+.logo-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px; font-weight: 700;
+  background: linear-gradient(100deg, #ffffff 40%, var(--gold-bright));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.logo-sub {
+  font-size: 10px; color: var(--muted); letter-spacing: 0.5px;
+}
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+.connection {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #555; transition: background var(--transition);
+}
+.dot.on  { background: #2ecc71; box-shadow: 0 0 8px #2ecc71; }
+.dot.err { background: #e74c3c; }
+.conn-label { font-size: 11px; color: var(--muted); }
+
+.lang-pill {
+  padding: 4px 10px;
+  background: rgba(124,111,255,0.15);
+  border: 1px solid rgba(124,111,255,0.25);
+  border-radius: 20px;
+  font-size: 11px; color: #a09fff;
+  display: none; align-items: center; gap: 4px;
+}
+.lang-pill.show { display: flex; }
+
+/* ─── Main chat area ─────────────────────────────────────────────── */
+main {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 28px 26px 16px;
+  display: flex; flex-direction: column;
+  scroll-behavior: smooth;
+}
+main::-webkit-scrollbar { width: 4px; }
+main::-webkit-scrollbar-thumb {
+  background: rgba(240,165,0,0.18); border-radius: 2px;
+}
+
+/* ─── Welcome screen ─────────────────────────────────────────────── */
+#welcome {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; gap: 18px;
+  padding: 40px 20px;
+  animation: riseIn 0.7s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes riseIn {
+  from { opacity:0; transform: translateY(30px) scale(0.96); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+
+.hero-icon {
+  width: 80px; height: 80px;
+  background: linear-gradient(135deg, var(--gold), #9c6400);
+  border-radius: 28px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  box-shadow: 0 0 60px rgba(240,165,0,0.25), 0 20px 40px rgba(0,0,0,0.4);
+  animation: heroFloat 5s ease-in-out infinite;
+}
+@keyframes heroFloat {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-12px) rotate(2deg); }
+}
+
+#welcome h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 34px; font-weight: 700; line-height: 1.2;
+  background: linear-gradient(135deg, #ffffff 30%, var(--gold-bright) 80%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+#welcome p {
+  color: var(--muted); font-size: 14px; max-width: 380px; line-height: 1.7;
+}
+
+.quick-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 10px; width: 100%; max-width: 380px; margin-top: 8px;
+}
+.quick-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition);
+  display: flex; flex-direction: column; gap: 4px;
+  backdrop-filter: blur(12px);
+}
+.quick-card:hover {
+  background: var(--gold-glow);
+  border-color: var(--gold-dim);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(240,165,0,0.12);
+}
+.quick-card:active { transform: translateY(0); }
+.qc-icon { font-size: 20px; }
+.qc-title { font-size: 13px; font-weight: 500; color: var(--text); }
+.qc-hint  { font-size: 11px; color: var(--muted); }
+
+/* ─── Messages ───────────────────────────────────────────────────── */
+#messages {
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+.msg-row {
+  display: flex; gap: 10px; align-items: flex-end;
+  animation: msgIn 0.4s cubic-bezier(.34,1.4,.64,1);
+}
+.msg-row.user { flex-direction: row-reverse; }
+
+@keyframes msgIn {
+  from { opacity:0; transform: translateY(18px) scale(0.95); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, var(--gold), #c07800);
+  color: #000;
+  box-shadow: 0 0 16px rgba(240,165,0,0.25);
+}
+
+.msg-body {
+  max-width: 68%;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.msg-row.user .msg-body { align-items: flex-end; }
+
+.bubble {
+  padding: 11px 16px;
+  border-radius: var(--radius-msg);
+  line-height: 1.65; word-break: break-word;
+  position: relative;
+}
+.bot  .bubble {
+  background: rgba(255,255,255,0.042);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 5px;
+  backdrop-filter: blur(12px);
+  color: var(--text);
+}
+.user .bubble {
+  background: linear-gradient(135deg, #f0a500, #c87800);
+  border-bottom-right-radius: 5px;
+  color: #000; font-weight: 500;
+  box-shadow: 0 6px 24px rgba(240,165,0,0.28);
+}
+
+.meta {
+  display: flex; align-items: center; gap: 8px; padding: 0 2px;
+}
+.msg-row.user .meta { flex-direction: row-reverse; }
+
+.ts { font-size: 10px; color: var(--muted); }
+
+.badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 8px;
+  background: rgba(124,111,255,0.18);
+  border: 1px solid rgba(124,111,255,0.3);
+  color: #b0a8ff; letter-spacing: 0.4px;
+}
+
+/* ─── Typing ─────────────────────────────────────────────────────── */
+#typing {
+  display: none; align-items: flex-end; gap: 10px;
+  padding: 4px 0;
+  animation: msgIn 0.3s ease;
+}
+.typing-bubble {
+  background: rgba(255,255,255,0.042);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-msg);
+  border-bottom-left-radius: 5px;
+  padding: 13px 18px;
+  display: flex; gap: 5px; align-items: center;
+  backdrop-filter: blur(12px);
+}
+.typing-bubble span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gold);
+  animation: bounce 1.3s ease-in-out infinite;
+}
+.typing-bubble span:nth-child(2) { animation-delay: .2s; }
+.typing-bubble span:nth-child(3) { animation-delay: .4s; }
+@keyframes bounce {
+  0%,60%,100% { transform: translateY(0); opacity: .45; }
+  30%          { transform: translateY(-8px); opacity: 1; }
+}
+
+/* ─── Input bar ──────────────────────────────────────────────────── */
+footer {
+  padding: 14px 22px 18px;
+  background: rgba(6,6,15,0.75);
+  backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.input-row {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.042);
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  padding: 6px 6px 6px 20px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.input-row:focus-within {
+  border-color: rgba(240,165,0,0.4);
+  box-shadow: 0 0 0 3px rgba(240,165,0,0.07);
+}
+
+#inp {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px;
+  line-height: 1.5;
+}
+#inp::placeholder { color: var(--muted); }
+
+.send {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), #c07800);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.send:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(240,165,0,0.45);
+}
+.send:active { transform: scale(0.93); }
+.send svg { width: 15px; height: 15px; stroke: #000; fill: none; stroke-width: 2.2; }
+
+.foot-note {
+  text-align: center; margin-top: 8px;
+  font-size: 10.5px; color: rgba(107,110,138,0.5);
+}
+.foot-note span {
+  background: linear-gradient(90deg, var(--muted), var(--gold-dim), var(--muted));
+  background-size: 200% auto;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+@keyframes shimmer {
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+/* ─── Mic / conversation button ──────────────────────────────────── */
+.mic-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+  position: relative; overflow: visible;
+}
+.mic-btn svg.mic-icon { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; transition: stroke var(--transition); }
+.mic-btn:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.15); }
+.mic-btn:hover svg.mic-icon { stroke: var(--text); }
+
+/* listening — green pulse */
+.mic-btn.listening {
+  background: rgba(46,204,113,0.15);
+  border-color: rgba(46,204,113,0.5);
+  animation: listenPulse 1.4s ease-in-out infinite;
+}
+.mic-btn.listening svg.mic-icon { stroke: #2ecc71; }
+
+/* thinking — gold */
+.mic-btn.thinking {
+  background: rgba(240,165,0,0.12);
+  border-color: var(--gold-dim);
+  cursor: not-allowed;
+}
+.mic-btn.thinking svg.mic-icon { stroke: var(--gold); animation: thinkSpin 1.2s linear infinite; }
+
+/* speaking — blue pulse */
+.mic-btn.speaking {
+  background: rgba(62,198,240,0.15);
+  border-color: rgba(62,198,240,0.45);
+  animation: speakPulse 1.6s ease-in-out infinite;
+}
+.mic-btn.speaking svg.mic-icon { stroke: var(--blue); }
+
+@keyframes listenPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(46,204,113,0.45); }
+  50%      { box-shadow: 0 0 0 10px rgba(46,204,113,0); }
+}
+@keyframes speakPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(62,198,240,0.4); }
+  50%      { box-shadow: 0 0 0 10px rgba(62,198,240,0); }
+}
+@keyframes thinkSpin { to { transform: rotate(360deg); } }
+
+/* recording blink dot */
+.rec-dot {
+  position: absolute; top: 7px; right: 7px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #2ecc71; display: none;
+  animation: recBlink 1s step-start infinite;
+}
+.mic-btn.listening .rec-dot { display: block; }
+@keyframes recBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* conversation status banner */
+.conv-banner {
+  display: none;
+  align-items: center; justify-content: center; gap: 8px;
+  padding: 5px 14px; margin-bottom: 8px;
+  background: rgba(255,255,255,0.035);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 11px; color: var(--muted);
+  animation: fadeIn 0.3s ease;
+}
+.conv-banner.show { display: flex; }
+.conv-status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink:0; }
+.conv-status-dot.green  { background: #2ecc71; box-shadow: 0 0 6px #2ecc71; }
+.conv-status-dot.gold   { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.conv-status-dot.blue   { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+.conv-end-btn {
+  margin-left: 6px; padding: 2px 8px;
+  background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3);
+  border-radius: 10px; color: #ff8a7a; font-size: 10px; cursor: pointer;
+}
+.conv-end-btn:hover { background: rgba(231,76,60,0.28); }
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+/* voice message badge */
+.voice-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 8px;
+  background: rgba(46,204,113,0.12);
+  border: 1px solid rgba(46,204,113,0.25);
+  color: #5dde8a; letter-spacing: 0.4px;
+  display: flex; align-items: center; gap: 3px;
+}
+
+/* waveform bars inside mic button while listening */
+.wave-bars {
+  display: none; gap: 2px; align-items: center; height: 14px;
+  position: absolute;
+}
+.mic-btn.listening .wave-bars { display: flex; }
+.mic-btn.listening svg.mic-icon { display: none; }
+.wave-bar {
+  width: 3px; border-radius: 2px;
+  background: #2ecc71;
+  animation: waveAnim 0.8s ease-in-out infinite;
+}
+.wave-bar:nth-child(1) { height: 6px;  animation-delay: 0s; }
+.wave-bar:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+.wave-bar:nth-child(3) { height: 8px;  animation-delay: 0.3s; }
+.wave-bar:nth-child(4) { height: 10px; animation-delay: 0.1s; }
+@keyframes waveAnim {
+  0%,100% { transform: scaleY(0.5); opacity:0.7; }
+  50%      { transform: scaleY(1.3); opacity:1; }
+}
+
+/* ─── Scrollbar global ───────────────────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: rgba(240,165,0,0.15) transparent; }
+</style>
+</head>
+
+<body>
+
+<!-- background -->
+<canvas id="canvas"></canvas>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="app">
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="logo">
+      <div class="logo-gem">◆</div>
+      <div class="logo-text">
+        <span class="logo-name">LoanFintech AI</span>
+        <span class="logo-sub">Powered by Claude · Sarvam AI</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="lang-pill" id="langPill">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span id="langLabel">—</span>
+      </div>
+      <div class="connection">
+        <span class="dot" id="dot"></span>
+        <span class="conn-label" id="connLabel">Connecting…</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Chat body ── -->
+  <main id="main">
+
+    <!-- Welcome -->
+    <div id="welcome">
+      <div class="hero-icon">◆</div>
+      <h1>How can I help you?</h1>
+      <p>AI-powered fintech assistant. Ask about loans, gold rates, payments — in any supported language.</p>
+      <div class="quick-grid">
+        <div class="quick-card" onclick="quick('What is today\'s gold rate?')">
+          <span class="qc-icon">💰</span>
+          <span class="qc-title">Gold Rate</span>
+          <span class="qc-hint">Live 22K &amp; 24K prices</span>
+        </div>
+        <div class="quick-card" onclick="quick('Show my active loans')">
+          <span class="qc-icon">📋</span>
+          <span class="qc-title">My Loans</span>
+          <span class="qc-hint">Balance, EMI, status</span>
+        </div>
+        <div class="quick-card" onclick="quick('I want to pay my dues')">
+          <span class="qc-icon">💳</span>
+          <span class="qc-title">Pay Dues</span>
+          <span class="qc-hint">Generate payment link</span>
+        </div>
+        <div class="quick-card" onclick="quick('Find nearest branch for pin code 400001')">
+          <span class="qc-icon">📍</span>
+          <span class="qc-title">Find Branch</span>
+          <span class="qc-hint">Nearest location</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="msgs"></div>
+
+    <!-- Typing indicator -->
+    <div id="typing">
+      <div class="avatar">AI</div>
+      <div class="typing-bubble">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── Input ── -->
+  <footer>
+    <div class="conv-banner" id="convBanner">
+      <span class="conv-status-dot" id="convDot"></span>
+      <span id="convStatusText">Listening…</span>
+      <button class="conv-end-btn" onclick="stopConversation()">✕ End conversation</button>
+    </div>
+    <div class="input-row">
+      <input id="inp" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Type in English, हिंदी, தமிழ், తెలుగు or मराठी…" />
+      <button class="mic-btn" id="micBtn" title="Start voice conversation" onclick="toggleConversation()">
+        <span class="rec-dot"></span>
+        <div class="wave-bars">
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+        <svg class="mic-icon" viewBox="0 0 24 24">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="9" y1="22" x2="15" y2="22"/>
+        </svg>
+      </button>
+      <button class="send" id="sendBtn" onclick="send()">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <div class="foot-note"><span>Claude Sonnet · AgentScope · MCP · Sarvam AI (STT · TTS · Translation)</span></div>
+  </footer>
+
+</div>
+
+<script>
+/* ─── Particle canvas ───────────────────────────────────────────── */
+const cvs = document.getElementById('canvas');
+const ctx = cvs.getContext('2d');
+let pts = [];
+
+function resize() {
+  cvs.width  = innerWidth;
+  cvs.height = innerHeight;
+  pts = Array.from({length: Math.floor(innerWidth * innerHeight / 14000)}, () => ({
+    x: Math.random() * cvs.width,
+    y: Math.random() * cvs.height,
+    r: Math.random() * 1.4 + 0.3,
+    vx: (Math.random() - .5) * .28,
+    vy: (Math.random() - .5) * .28,
+    a: Math.random() * .35 + .06,
+    c: Math.random() > .65 ? '240,165,0' : '160,150,255',
+  }));
+}
+function tick() {
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  pts.forEach(p => {
+    p.x = (p.x + p.vx + cvs.width)  % cvs.width;
+    p.y = (p.y + p.vy + cvs.height) % cvs.height;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${p.c},${p.a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(tick);
+}
+resize();
+tick();
+addEventListener('resize', resize);
+
+/* ─── WebSocket ─────────────────────────────────────────────────── */
+const dot       = document.getElementById('dot');
+const connLabel = document.getElementById('connLabel');
+const langPill  = document.getElementById('langPill');
+const langLabel = document.getElementById('langLabel');
+const welcome   = document.getElementById('welcome');
+const msgsEl    = document.getElementById('msgs');
+const typingEl  = document.getElementById('typing');
+const inpEl     = document.getElementById('inp');
+const mainEl    = document.getElementById('main');
+
+let ws, waiting = false;
+
+const LANG_NAMES = {
+  hi:'हिंदी', en:'English', ta:'தமிழ்', te:'తెలుగు',
+  mr:'मराठी', bn:'বাংলা', gu:'ગુજરાતી', kn:'ಕನ್ನಡ',
+  ml:'മലയാളം', pa:'ਪੰਜਾਬੀ',
+};
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+
+  ws.onopen = () => {
+    dot.className = 'dot on';
+    connLabel.textContent = 'Live';
+  };
+  ws.onclose = () => {
+    dot.className = 'dot err';
+    connLabel.textContent = 'Reconnecting…';
+    setTimeout(connect, 2500);
+  };
+  ws.onerror = () => {
+    dot.className = 'dot err';
+    connLabel.textContent = 'Error';
+  };
+  ws.onmessage = e => {
+    const d = JSON.parse(e.data);
+    hideTyping();
+    waiting = false;
+
+    const text = d.error || d.response;
+    addMsg(text, 'bot', d.lang, d.translated);
+
+    if (d.lang && d.lang !== 'en' && d.lang !== 'unknown' && d.translated) {
+      langLabel.textContent = LANG_NAMES[d.lang] || d.lang.toUpperCase();
+      langPill.classList.add('show');
+    }
+  };
+}
+connect();
+
+/* ─── Chat helpers ──────────────────────────────────────────────── */
+function esc(t) {
+  const d = document.createElement('div');
+  d.textContent = t; return d.innerHTML;
+}
+function fmt(t) {
+  return esc(t)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`(.*?)`/g,       '<code style="background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;font-size:12px">$1</code>')
+    .replace(/\n/g, '<br>');
+}
+function now() {
+  return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function addMsg(text, role, lang, translated) {
+  if (welcome.style.display !== 'none') welcome.style.display = 'none';
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const badge = (translated && lang && lang !== 'en' && lang !== 'unknown')
+    ? `<span class="badge">${LANG_NAMES[lang] || lang.toUpperCase()}</span>`
+    : '';
+
+  if (role === 'bot') {
+    row.innerHTML = `
+      <div class="avatar">AI</div>
+      <div class="msg-body">
+        ${badge}
+        <div class="bubble">${fmt(text)}</div>
+        <div class="meta"><span class="ts">${now()}</span></div>
+      </div>`;
+  } else {
+    row.innerHTML = `
+      <div class="msg-body">
+        ${badge}
+        <div class="bubble">${esc(text)}</div>
+        <div class="meta"><span class="ts">${now()}</span></div>
+      </div>`;
+  }
+
+  msgsEl.appendChild(row);
+  scrollDown();
+}
+
+function showTyping() { typingEl.style.display = 'flex'; scrollDown(); }
+function hideTyping()  { typingEl.style.display = 'none'; }
+function scrollDown()  { mainEl.scrollTo({ top: mainEl.scrollHeight, behavior: 'smooth' }); }
+
+/* ─── Send ──────────────────────────────────────────────────────── */
+function send() {
+  if (waiting) return;
+  const text = inpEl.value.trim();
+  if (!text) return;
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+  langPill.classList.remove('show');
+  addMsg(text, 'user');
+  inpEl.value = '';
+  showTyping();
+  waiting = true;
+
+  ws.send(JSON.stringify({ message: text }));
+}
+
+function quick(text) { inpEl.value = text; send(); }
+
+inpEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+
+inpEl.focus();
+
+/* ═══════════════════════════════════════════════════════════════════
+ *  VOICE CONVERSATION — thin client
+ *
+ *  The server (VoiceSession) owns the entire conversation loop:
+ *    VAD → STT → Claude → TTS → back to listening
+ *
+ *  This code only:
+ *    1. Captures raw PCM-16 via AudioWorklet → sends as binary WS frames
+ *    2. Renders state updates  (listening / processing / speaking)
+ *    3. Plays audio received from server
+ *    4. Signals "done" when playback ends → server restarts listening
+ * ═══════════════════════════════════════════════════════════════════ */
+
+const micBtn        = document.getElementById('micBtn');
+const convBanner    = document.getElementById('convBanner');
+const convDot       = document.getElementById('convDot');
+const convStatusTxt = document.getElementById('convStatusText');
+
+let voiceWs     = null;   // separate WebSocket for voice
+let voiceActive = false;
+let audioCtx    = null;
+let workletNode = null;
+let micStream   = null;
+let currentAudio = null;
+
+// ── UI state renderer ──────────────────────────────────────────────
+function setConvState(state) {
+  const cfg = {
+    idle:       { cls: '',          dot: '',      label: '',             title: 'Start voice conversation' },
+    listening:  { cls: 'listening', dot: 'green', label: 'Listening…',  title: 'Tap to end conversation'  },
+    processing: { cls: 'thinking',  dot: 'gold',  label: 'Thinking…',   title: 'Processing…'              },
+    speaking:   { cls: 'speaking',  dot: 'blue',  label: 'Speaking…',   title: 'Tap to interrupt'         },
+  };
+  const c = cfg[state] || cfg.idle;
+  micBtn.className  = 'mic-btn' + (c.cls ? ' ' + c.cls : '');
+  micBtn.title      = c.title;
+  if (state === 'idle') {
+    convBanner.classList.remove('show');
+  } else {
+    convBanner.classList.add('show');
+    convDot.className         = 'conv-status-dot ' + c.dot;
+    convStatusTxt.textContent = c.label;
+  }
+}
+
+// ── Toggle ─────────────────────────────────────────────────────────
+function toggleConversation() {
+  if (!voiceActive) startVoice();
+  else              stopVoice();
+}
+
+// ── Start voice conversation ───────────────────────────────────────
+async function startVoice() {
+  // 1. Mic permission
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch(e) {
+    addMsg('Microphone access denied. Please allow microphone permissions.', 'bot');
+    return;
+  }
+
+  // 2. AudioContext at 16 kHz (matches server VAD expectation)
+  audioCtx = new AudioContext({ sampleRate: 16000 });
+  await audioCtx.audioWorklet.addModule('/pcm-processor.js');
+
+  const source = audioCtx.createMediaStreamSource(micStream);
+  workletNode  = new AudioWorkletNode(audioCtx, 'pcm-processor');
+
+  // 3. Voice WebSocket
+  voiceWs = new WebSocket(`ws://${location.host}/ws/voice`);
+  voiceWs.binaryType = 'arraybuffer';
+
+  voiceWs.onopen = () => {
+    voiceActive = true;
+    // Wire worklet → WebSocket (send PCM chunks as binary frames)
+    workletNode.port.onmessage = e => {
+      if (voiceWs.readyState === WebSocket.OPEN)
+        voiceWs.send(e.data);          // ArrayBuffer of PCM-16 LE
+    };
+    source.connect(workletNode);
+    // Tell server to start
+    voiceWs.send(JSON.stringify({ type: 'start' }));
+  };
+
+  voiceWs.onclose = () => {
+    if (voiceActive) {
+      voiceActive = false;
+      _cleanupAudio();
+      setConvState('idle');
+    }
+  };
+
+  voiceWs.onerror = () => {
+    addMsg('Voice connection error.', 'bot');
+    stopVoice();
+  };
+
+  voiceWs.onmessage = e => _handleVoiceEvent(JSON.parse(e.data));
+}
+
+// ── Stop voice conversation ────────────────────────────────────────
+function stopVoice() {
+  voiceActive = false;
+  if (voiceWs && voiceWs.readyState === WebSocket.OPEN) {
+    voiceWs.send(JSON.stringify({ type: 'stop' }));
+    voiceWs.close();
+  }
+  _cleanupAudio();
+  setConvState('idle');
+}
+
+function _cleanupAudio() {
+  if (workletNode) { workletNode.disconnect(); workletNode = null; }
+  if (audioCtx)   { audioCtx.close().catch(()=>{}); audioCtx = null; }
+  if (micStream)  { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+}
+
+// ── Handle server events ───────────────────────────────────────────
+function _handleVoiceEvent(data) {
+  switch (data.type) {
+
+    case 'state':
+      setConvState(data.state);
+      // Pause mic streaming while server is processing/speaking
+      if (workletNode) {
+        workletNode.port.onmessage =
+          (data.state === 'listening')
+            ? e => { if (voiceWs?.readyState === WebSocket.OPEN) voiceWs.send(e.data); }
+            : null;   // discard chunks when not listening
+      }
+      break;
+
+    case 'transcript':
+      addVoiceMsg(data.text, data.lang);
+      if (data.lang && data.lang !== 'en' && data.lang !== 'unknown') {
+        langLabel.textContent = LANG_NAMES[data.lang] || data.lang.toUpperCase();
+        langPill.classList.add('show');
+      }
+      break;
+
+    case 'response':
+      addMsg(data.text, 'bot', data.lang, data.translated);
+      break;
+
+    case 'audio':
+      // Play base64 WAV from server, then signal done
+      currentAudio = new Audio(`data:audio/wav;base64,${data.data}`);
+      currentAudio.onended = _onAudioDone;
+      currentAudio.onerror = _onAudioDone;
+      currentAudio.play().catch(() => {
+        // Autoplay blocked — show ▶ button
+        const last = msgsEl.querySelector('.msg-row.bot:last-child .bubble');
+        if (last && !last.querySelector('.play-btn')) {
+          const btn = document.createElement('button');
+          btn.innerHTML = '▶ Play';
+          btn.style.cssText = 'margin-top:6px;display:inline-block;background:rgba(240,165,0,0.15);border:1px solid rgba(240,165,0,0.3);color:var(--gold);border-radius:8px;padding:3px 10px;font-size:11px;cursor:pointer;';
+          btn.onclick = () => { currentAudio.play(); btn.remove(); };
+          last.appendChild(btn);
+        }
+      });
+      break;
+
+    case 'error':
+      addMsg(data.message || 'Voice error.', 'bot');
+      break;
+  }
+}
+
+function _onAudioDone() {
+  currentAudio = null;
+  // Tell server playback is done → it restarts listening
+  if (voiceWs?.readyState === WebSocket.OPEN)
+    voiceWs.send(JSON.stringify({ type: 'done' }));
+}
+
+// ── Voice message bubble ───────────────────────────────────────────
+function addVoiceMsg(text) {
+  if (welcome.style.display !== 'none') welcome.style.display = 'none';
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  const badge = `<span class="voice-badge">
+    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <rect x="9" y="2" width="6" height="12" rx="3"/>
+      <path d="M5 10a7 7 0 0 0 14 0"/>
+      <line x1="12" y1="19" x2="12" y2="22"/>
+    </svg>Voice</span>`;
+  row.innerHTML = `
+    <div class="msg-body" style="align-items:flex-end">
+      ${badge}
+      <div class="bubble">${esc(text)}</div>
+      <div class="meta" style="flex-direction:row-reverse"><span class="ts">${now()}</span></div>
+    </div>`;
+  msgsEl.appendChild(row);
+  scrollDown();
+}
+</script>
+</body>
+</html>
